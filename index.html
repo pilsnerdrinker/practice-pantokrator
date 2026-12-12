@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>絶オメガ P1 パントクラトル 練習シミュレーター | raidshelf</title>
+<style>
+:root{--me:#56d7ff;--bg:#0f1220;--panel:#181c2e;--line:#2a3050;--text:#e6e8f2;--mut:#8a90a8;--acc:#7cc4ff;--ok:#5fd38d;--ng:#ff6b6b;--warn:#ffb347}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP","Hiragino Sans",system-ui,sans-serif}
+header{max-width:1100px;margin:0 auto;padding:16px 16px 0}
+h1{font-size:19px;margin:0 0 4px;letter-spacing:.02em}
+.sub{color:var(--mut);font-size:12px}
+.wrap{max-width:1100px;margin:0 auto;padding:12px 16px 24px;display:grid;grid-template-columns:118px minmax(0,1fr) 290px;gap:12px;align-items:start}
+@media(max-width:900px){.wrap{grid-template-columns:118px minmax(0,1fr)}.wrap>.panel{grid-column:1/-1}}
+@media(max-width:520px){.wrap{grid-template-columns:86px minmax(0,1fr);gap:8px;padding:10px}}
+.partyCol{position:sticky;top:12px;align-self:start;z-index:2}
+.partyList{display:grid;gap:5px;background:rgba(7,10,20,.55);border:1px solid rgba(185,197,255,.28);border-radius:12px;padding:6px;box-shadow:0 8px 18px rgba(0,0,0,.18)}
+.partyHead{font-size:11px;color:var(--mut);font-weight:800;text-align:center;padding:2px 0 1px}
+.partyRow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px;border-radius:10px;padding:4px 5px;cursor:pointer;user-select:none;border:1px solid transparent;background:rgba(255,255,255,.03);min-height:40px}
+.partyRow:hover{background:rgba(255,255,255,.07)}
+.partyRow.meSelected{outline:3px solid var(--me);background:rgba(86,215,255,.10);box-shadow:0 0 0 2px rgba(86,215,255,.20) inset,0 0 16px rgba(86,215,255,.22)}
+.partyRole{font-weight:900;font-size:13px;letter-spacing:.02em;line-height:1.1;display:flex;flex-direction:column;gap:2px}
+.roleName{display:inline-block;width:max-content;padding:1px 8px;border-radius:999px}
+.roleName.tank{background:rgba(90,140,255,.22);box-shadow:inset 0 0 0 1px rgba(120,160,255,.35)}
+.roleName.healer{background:rgba(80,200,120,.2);box-shadow:inset 0 0 0 1px rgba(100,220,140,.35)}
+.roleName.dps{background:rgba(255,95,95,.2);box-shadow:inset 0 0 0 1px rgba(255,120,120,.35)}
+.partyTag{font-size:10px;font-weight:900;border-radius:6px;padding:1px 4px;width:max-content;visibility:hidden}
+.partyTag.show{visibility:visible}
+.partyTag.g0{background:rgba(255,128,160,.18);color:#ffe0ea;border:1px solid rgba(255,140,170,.8)}
+.partyTag.g1{background:rgba(110,220,150,.18);color:#dcffe8;border:1px solid rgba(110,220,150,.8)}
+.debCell{display:flex;flex-direction:column;align-items:center;gap:1px}
+.debTime{font-size:10px;font-weight:800;color:#dbe4ff;font-variant-numeric:tabular-nums;min-height:12px;line-height:12px}
+.loopIcon{width:34px;height:41px;display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transition:opacity .2s}
+.loopIcon.none{opacity:.35}
+.partyRow.done .loopIcon{opacity:.3}
+.partyRow.go .loopIcon{filter:drop-shadow(0 0 6px var(--warn)) drop-shadow(0 0 2px var(--warn))}
+.partyCheck{margin-top:8px;width:100%;display:flex;justify-content:center;align-items:center;gap:6px;background:#11172b;border:1px solid var(--line);border-radius:10px;padding:6px 4px;font-size:12px;color:var(--mut);cursor:pointer}
+@media(max-width:520px){.loopIcon{width:28px;height:34px}.partyRole{font-size:12px}.partyRow{padding:3px 4px}}
+.stage{position:relative}
+canvas{width:100%;aspect-ratio:1;background:#0c0f1d;border-radius:14px;border:1px solid var(--line);touch-action:none;display:block;outline:none}
+canvas.hit{box-shadow:0 0 0 3px var(--ng)}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.centerBox{display:flex;flex-direction:column;align-items:center;gap:12px;pointer-events:none}
+.startBtn{pointer-events:auto;min-width:180px;min-height:56px;border-radius:999px;border:2px solid #8aa4ff;background:rgba(7,10,20,.88);box-shadow:0 0 0 3px rgba(111,149,255,.16),0 0 18px rgba(107,220,255,.20);font-size:18px;font-weight:700}
+.startBtn:hover{filter:brightness(1.15)}
+.countdown{font-size:76px;font-weight:900;color:#fff;text-shadow:0 0 18px rgba(107,220,255,.55),0 0 32px rgba(107,220,255,.28)}
+.hidden{display:none!important}
+.headerLinks{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 0}
+.minorLink{display:inline-flex;align-items:center;color:var(--mut);padding:2px;font-size:12px;text-decoration:none}
+.minorLink:hover{color:#dbe4ff;text-decoration:underline}
+.lbl{font-size:13px;color:var(--mut)}
+.strategySelect{font-weight:800;border:1px solid #8fb1ff!important;box-shadow:0 0 0 3px rgba(111,149,255,.14)}
+.priority{margin-top:8px;padding:8px 10px;border-radius:10px;background:#0e1428;border:1px solid var(--line);font-size:13px;font-weight:800;line-height:1.6;text-align:center}
+.priority .hi{color:#ff9b9b}.priority .lo{color:#8fb8ff}
+.customBox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);display:grid;gap:8px}
+.prioChips{display:flex;flex-wrap:wrap;gap:5px}
+.prioChip{padding:6px 10px;border-radius:999px;font-weight:900;font-size:13px;border:1px solid transparent;background:#253053;min-width:44px}
+.prioChip.tank{background:rgba(90,140,255,.25);border-color:rgba(120,160,255,.45)}
+.prioChip.healer{background:rgba(80,200,120,.22);border-color:rgba(100,220,140,.45)}
+.prioChip.dps{background:rgba(255,95,95,.22);border-color:rgba(255,120,120,.45)}
+.prioChip.picked{outline:3px solid var(--warn);outline-offset:1px}
+.customFoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.smallBtn{padding:6px 10px;font-size:12px}
+.tabs{display:flex;gap:6px;margin:10px 0 0}
+.tab{background:#141a30;border:1px solid var(--line);border-radius:10px 10px 0 0;padding:8px 18px;font-weight:700;color:var(--mut)}
+.tab.active{background:#2f6fd6;color:#fff;border-color:#5572e8}
+body[data-mode="pos"] .simOnly{display:none!important}
+body[data-mode="sim"] .posOnly{display:none!important}
+.qbar{height:8px;border-radius:999px;background:#151a2e;border:1px solid var(--line);overflow:hidden;margin-bottom:8px}
+.qfill{height:100%;width:100%;background:linear-gradient(90deg,#6bdcff,#77f2a3);transform-origin:left}
+.qfill.low{background:linear-gradient(90deg,#ff9b54,#ff6969)}
+.overlay .msg.big b{font-size:22px}
+.overlay .msg{background:rgba(12,15,29,.88);border:1px solid var(--line);border-radius:12px;padding:14px 18px;font-size:14px;text-align:center;pointer-events:auto;max-width:80%}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:13px;display:flex;flex-direction:column;gap:12px}
+.panel h2{font-size:13px;margin:0 0 6px;color:var(--mut);font-weight:600}
+.me{display:grid;grid-template-columns:auto 1fr;gap:4px 10px}
+.me b{font-size:15px}
+.num{display:inline-block;min-width:28px;text-align:center;border-radius:6px;background:#2b3260;padding:1px 6px;font-weight:700}
+.task{padding:10px;border-radius:10px;background:#11152a;border:1px solid var(--line);font-size:14px;line-height:1.5;min-height:48px}
+.task.missile{border-color:var(--warn)}
+.timer{font-variant-numeric:tabular-nums}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button,select{font:inherit;color:var(--text);background:#232a4a;border:1px solid #39407000;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.primary{background:#2f6fd6}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.log{max-height:160px;overflow:auto;font-size:12px;line-height:1.6}
+.log .ng{color:var(--ng)}
+.log .ok{color:var(--ok)}
+.stats{font-size:12px;color:var(--mut)}
+.help{font-size:12px;color:var(--mut);line-height:1.6}
+.help kbd{background:#232a4a;border-radius:4px;padding:0 5px;color:var(--text)}
+footer{max-width:1100px;margin:0 auto;padding:0 16px 24px;font-size:11px;color:var(--mut);line-height:1.6}
+</style>
+</head>
+<body data-mode="pos">
+<header>
+  <h1>絶オメガ P1 パントクラトル 練習</h1>
+  <div class="sub" id="subText">raidshelf ｜ パーティリストのデバフと優先度から、自分の組の安置を選ぶ</div>
+  <div class="headerLinks">
+    <a class="minorLink" href="https://pilsnerdrinker.github.io/raidshelf/" target="_blank" rel="noopener noreferrer">他の練習ページ：raidshelf</a>
+    <a class="minorLink" href="https://github.com/pilsnerdrinker/practice-pantokrator#readme" target="_blank" rel="noopener noreferrer">使い方（README）</a>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="モード">
+    <button class="tab active" role="tab" data-mode="pos" aria-selected="true">位置確認</button>
+    <button class="tab" role="tab" data-mode="sim" aria-selected="false">シミュレーター</button>
+  </nav>
+</header>
+
+<div class="wrap">
+  <div class="partyCol">
+    <div class="partyList" id="partyList" aria-label="パーティーリスト"></div>
+    <label class="partyCheck simOnly"><input type="checkbox" id="showAnswers"> 回答表示</label>
+  </div>
+
+  <div class="stage">
+    <div class="qbar posOnly"><div class="qfill" id="qfill"></div></div>
+    <canvas id="cv" tabindex="0" aria-label="アリーナ。WASDまたは矢印キー、タップで移動"></canvas>
+    <div class="overlay" id="overlay"><div class="centerBox">
+      <div class="countdown hidden" id="countdown">3</div>
+      <div class="msg hidden" id="overlayMsg"></div>
+      <button class="startBtn" id="startBtnBig" type="button">スタート</button>
+    </div></div>
+  </div>
+
+  <aside class="panel">
+    <div class="stratBox">
+      <div class="btns" style="align-items:center">
+        <span class="lbl">方式</span>
+        <select id="strategySelect" class="strategySelect" aria-label="方式">
+          <option value="nukemaru">ぬけまる</option>
+          <option value="custom">カスタム</option>
+        </select>
+      </div>
+      <div class="priority"><span class="hi">北・西</span> ← <span id="prioText">H1 MT ST D1 D2 D3 D4 H2</span> → <span class="lo">南・東</span></div>
+      <div class="customBox hidden" id="customBox">
+        <div class="prioChips" id="prioChips"></div>
+        <div class="customFoot">
+          <span class="lbl" id="customHint">2つタップすると入れ替わります</span>
+          <button class="smallBtn" id="prioReset" type="button">ぬけまる式の順に戻す</button>
+        </div>
+      </div>
+    </div>
+    <div class="posOnly">
+      <h2>位置確認</h2>
+      <div class="task" id="posTask">パーティリストで自分を選んで「スタート」。3カウント後、火炎の向きを見てH1組・H2組どちらの安置かをクリック。</div>
+    </div>
+    <div class="btns posOnly">
+      <button class="primary" id="btnStartPos">スタート</button>
+      <select id="posLimit" aria-label="制限時間">
+        <option value="2">制限 2秒</option>
+        <option value="3">制限 3秒</option>
+        <option value="5" selected>制限 5秒</option>
+        <option value="8">制限 8秒</option>
+        <option value="0">制限なし</option>
+      </select>
+    </div>
+    <div class="btns posOnly">
+      <label><input type="checkbox" id="posAuto" checked> 回答後、自動で次の問題へ</label>
+    </div>
+    <div class="posOnly">
+      <h2>結果</h2>
+      <div class="log" id="posLog"></div>
+    </div>
+    <div class="simOnly">
+      <h2>あなた</h2>
+      <div class="me">
+        <span>ロール</span><b id="hRole">-</b>
+        <span>グループ</span><b id="hGroup">-</b>
+        <span>番号</span><b><span class="num" id="hNum">-</span></b>
+        <span>デバフ残り</span><b class="timer" id="hTimer">-</b>
+      </div>
+    </div>
+    <div class="task simOnly" id="task">スタートを押してください。</div>
+    <div class="btns simOnly">
+      <button class="primary" id="btnStart">スタート</button>
+      <select id="speed" aria-label="速度">
+        <option value="0.6">速度 0.6x</option>
+        <option value="0.8">速度 0.8x</option>
+        <option value="1" selected>速度 1.0x</option>
+      </select>
+    </div>
+    <div class="btns simOnly">
+      <label><input type="checkbox" id="guide" checked> ガイド（理想位置）を表示</label>
+      <label><input type="checkbox" id="stopOnFail"> ミスで即終了</label>
+    </div>
+    <div class="simOnly">
+      <h2>ログ</h2>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="help">
+      <b>処理</b><br>
+      ・1〜4番のデバフが2人ずつ付く<br>
+      ・同じ番号の2人は優先度（方式で設定）で分かれる：高い方が北、低い方が南<br>
+      ・最初の火炎が南北に来たときだけ、北側の組は西・南側の組は東<br>
+      ・グループは火炎に追われる側（後方）でスタックし、波動砲を3人で受ける<br>
+      ・自分の番号のときだけ前方へ出てミサイルを受ける<br>
+      ・足元に置かれるAoEはこまめに前へずらして避ける
+    </div>
+  </aside>
+</div>
+
+<footer>
+  ※ 練習用に簡略化したシミュレーターです。火炎の回転回数・間隔、AoEの大きさ、波動砲の向きなどは実戦と完全には一致しません。<br>
+  ※ FINAL FANTASY XIV © SQUARE ENIX CO., LTD. 本アプリは非公式のファンメイドです。
+</footer>
+
+<script>
+(() => {
+'use strict';
+
+// ===== 設定（ヤルム・秒） =====
+const C = {
+  arena: 20,
+  firstTele: 4,       // 最初の火炎予兆
+  firstFire: 7,       // 最初の発射
+  step: 3,            // 発射間隔
+  nFires: 9,
+  rot: 30,            // 1回あたりの回転角
+  coneHalf: 30,       // 火炎は60度の扇×2
+  res: [12, 18, 24, 30], // 1〜4番の解決タイミング
+  missileR: 5,
+  beamW: 5,
+  beamLen: 22,
+  puddleR: 2,
+  puddleOffset: 1.0,  // 発射後このタイミングで足元AoE設置
+  puddleDelay: 1.6,   // 設置から爆発まで
+  missileLead: 5.5,   // 番号の何秒前から前方へ出るか
+  speed: 6,
+  botSpeed: 7.5,
+  end: 33
+};
+const APP_ID = 'top-p1-pantokrator';
+const STORE = 'raidshelf_top_p1_pantokrator_v1';
+
+// ===== 幾何 =====
+const norm = a => ((a % 360) + 360) % 360;
+const adiff = (a, b) => { let d = norm(a - b); return d > 180 ? d - 360 : d; };
+const toXY = (r, deg) => { const a = deg * Math.PI / 180; return { x: r * Math.sin(a), y: -r * Math.cos(a) }; };
+const angOf = p => norm(Math.atan2(p.x, -p.y) * 180 / Math.PI);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fireTime = k => C.firstFire + k * C.step;
+
+function inCone(p, ang) {
+  if (Math.hypot(p.x, p.y) < 1) return true;
+  return Math.abs(adiff(angOf(p), ang)) <= C.coneHalf;
+}
+function inBeam(p, ang) {
+  const u = toXY(1, ang);
+  const proj = p.x * u.x + p.y * u.y;
+  const perp = Math.abs(p.x * u.y - p.y * u.x);
+  return proj > 0 && proj <= C.beamLen && perp <= C.beamW / 2;
+}
+
+// ===== DOM =====
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+let S = 10, W = 600;
+function resize() {
+  const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+  W = Math.round(r.width * d); cv.width = W; cv.height = W;
+  S = W / 2 / (C.arena + 1.5);
+}
+window.addEventListener('resize', resize);
+
+// ===== 状態 =====
+let st = null;
+const COLORS = { T: '#5aa0ff', H: '#4fd18b', D: '#ff6b7a' };
+const NUKEMARU_PRIORITY = ['H1', 'MT', 'ST', 'D1', 'D2', 'D3', 'D4', 'H2'];
+let customPriority = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem('raidshelf.top-p1-pantokrator.customPriority') || 'null');
+    if (Array.isArray(v) && v.length === 8 && NUKEMARU_PRIORITY.every(r => v.includes(r))) return v;
+  } catch (e) {}
+  return NUKEMARU_PRIORITY.slice();
+})();
+let strategy = (() => { try { return localStorage.getItem('raidshelf.top-p1-pantokrator.strategy') === 'custom' ? 'custom' : 'nukemaru'; } catch (e) { return 'nukemaru'; } })();
+const prio = () => strategy === 'custom' ? customPriority : NUKEMARU_PRIORITY;
+const roleType = r => (r === 'MT' || r === 'ST') ? 'T' : r[0];
+
+function makeSetup() {
+  const a0 = Math.floor(Math.random() * 12) * 30;
+  const d = Math.random() < 0.5 ? 1 : -1;
+  const centers = [norm(a0 + 90), norm(a0 + 270)];
+  const northish = c => { const x = adiff(c, 0); return x >= -90 && x < 90; };
+  const h1C = centers.find(northish);
+  const h2C = centers.find(c => c !== h1C);
+  const groups = [
+    { label: prio()[0] + '組', dir: h1C === 270 ? '西' : '北', center0: h1C },
+    { label: prio()[7] + '組', dir: h2C === 90 ? '東' : '南', center0: h2C }
+  ];
+  const nums = shuffle([1, 1, 2, 2, 3, 3, 4, 4]);
+  const seen = {}, cnt = [0, 0];
+  const players = prio().map((role, i) => {
+    const num = nums[i];
+    const group = seen[num] ? 1 : 0; // 同じ番号なら優先度が高い方がH1組
+    seen[num] = true;
+    const jo = toXY(0.5, cnt[group]++ * 90 + 45);
+    const p0 = toXY(1.5 + Math.random() * 2.5, Math.random() * 360);
+    return { role, group, num, x: p0.x, y: p0.y, jx: jo.x, jy: jo.y };
+  });
+  const me = players.find(p => p.role === myRole);
+  me.me = true;
+  return { a0, d, groups, players, me };
+}
+
+function newRun() {
+  const { a0, d, groups, players, me } = makeSetup();
+  const events = [];
+  for (let k = 0; k < C.nFires; k++) events.push({ t: fireTime(k), type: 'fire', k });
+  for (let j = 0; j < C.nFires - 1; j++) events.push({ t: fireTime(j) + C.puddleOffset, type: 'mark' });
+  C.res.forEach((t, i) => events.push({ t, type: 'res', n: i + 1 }));
+  events.push({ t: C.end, type: 'end' });
+  events.sort((a, b) => a.t - b.t);
+
+  st = {
+    a0, d, groups, players, me, events, t: 0, running: true,
+    puddles: [], flashes: [], fails: [], logs: [],
+    session_id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    keys: {}, target: null
+  };
+  $('overlay').style.display = 'none';
+  $('log').innerHTML = '';
+  $('hRole').textContent = me.role;
+  $('hGroup').textContent = showAnswers() ? `${groups[me.group].label}（${groups[me.group].dir}）` : '？';
+  renderParty();
+  $('hNum').textContent = me.num;
+  cv.focus();
+}
+
+const ROLES = ['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'];
+const roleCls = r => (r === 'MT' || r === 'ST') ? 'tank' : r[0] === 'H' ? 'healer' : 'dps';
+let myRole = (() => { try { return localStorage.getItem(STORE + '_me') || 'MT'; } catch (e) { return 'MT'; } })();
+if (!ROLES.includes(myRole)) myRole = 'MT';
+
+/* デバフアイコン（サークルプログラムと共通の盾形・ローマ数字・点） */
+const NUMERALS = ['', 'I', 'II', 'III', 'IV'];
+const DOTS = { 1: [[20, 32]], 2: [[13.5, 31], [26.5, 31]], 3: [[20, 27], [13.5, 35.5], [26.5, 35.5]], 4: [[14, 27], [26, 27], [14, 36], [26, 36]] };
+const PENTA = 'M3 6H37V30L20 45L3 30Z';
+function loopIconSvg(n) {
+  if (!n) return `<svg class="loopIcon none" viewBox="0 0 40 48"><path d="${PENTA}" fill="#2a3150" stroke="#445174" stroke-width="2" stroke-linejoin="round"/><text x="20" y="33" text-anchor="middle" font-size="13" font-weight="900" fill="#7d88aa">?</text></svg>`;
+  const odd = n % 2 === 1;
+  const body = odd ? ['#34449a', '#0f1640'] : ['#d046b0', '#6e1660'];
+  const dot = odd ? '#7fb6ff' : '#ff9be4';
+  const id = 'li' + n;
+  return `<svg class="loopIcon" viewBox="0 0 40 48" aria-label="${n}番">
+    <defs>
+      <linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${body[0]}"/><stop offset="1" stop-color="${body[1]}"/></linearGradient>
+      <radialGradient id="${id}d"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="${dot}"/><stop offset="1" stop-color="${dot}" stop-opacity="0"/></radialGradient>
+    </defs>
+    <path d="${PENTA}" fill="url(#${id}b)" stroke="#0a0d1a" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M5.5 8.5H34.5" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>
+    ${DOTS[n].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.6" fill="url(#${id}d)"/><circle cx="${x}" cy="${y}" r="2" fill="#fff"/>`).join('')}
+    <text x="20" y="${n >= 3 ? 20 : 21}" text-anchor="middle" font-size="${n === 4 || n === 3 ? 18 : 20}" font-weight="900" font-family="Georgia,'Times New Roman',serif" fill="#fff" stroke="#000" stroke-width="3.2" stroke-linejoin="round" paint-order="stroke">${NUMERALS[n]}</text>
+  </svg>`;
+}
+function showAnswers() { return $('showAnswers').checked; }
+function renderParty() {
+  const el = $('partyList');
+  const byRole = {};
+  const src = mode === 'pos' ? q : st;
+  if (src) src.players.forEach(p => byRole[p.role] = p);
+  const tagOn = mode === 'pos' ? !!(q && q.phase === 'answered') : showAnswers();
+  el.innerHTML = '<div class="partyHead">パーティ</div>' + ROLES.map(r => {
+    const p = byRole[r];
+    const tag = p ? `${src.groups[p.group].label}（${src.groups[p.group].dir}）` : '-';
+    return `<div class="partyRow${r === myRole ? ' meSelected' : ''}" data-role="${r}" title="クリックで自分に設定">
+      <div class="partyRole"><span class="roleName ${roleCls(r)}">${r}</span><span class="partyTag ${p ? 'g' + p.group : ''}${p && tagOn ? ' show' : ''}">${tag}</span></div>
+      <div class="debCell">${loopIconSvg(p ? p.num : null)}<span class="debTime"></span></div>
+    </div>`;
+  }).join('');
+  el.querySelectorAll('.partyRow').forEach(row => {
+    row.addEventListener('click', () => setMe(row.dataset.role));
+    if (byRole[row.dataset.role]) byRole[row.dataset.role].li = row;
+  });
+}
+function setMe(role) {
+  myRole = role;
+  try { localStorage.setItem(STORE + '_me', role); } catch (e) {}
+  if (counting) { clearTimeout(cdTimer); counting = false; }
+  if (st) { st.running = false; st = null; }
+  q = null; clearTimeout(autoTimer);
+  showOverlay('', 'スタート');
+  $('hRole').textContent = role;
+  renderParty();
+}
+function updateParty(t) {
+  st.players.forEach(p => {
+    if (!p.li) return;
+    const left = C.res[p.num - 1] - t;
+    p.li.querySelector('.debTime').textContent = left > 0 ? Math.ceil(left) : '';
+    p.li.classList.toggle('done', left <= 0);
+    p.li.classList.toggle('go', st.running && isMissileTime(p, t) && left > 0);
+  });
+}
+
+function nextK(t) {
+  for (let k = 0; k < C.nFires; k++) if (fireTime(k) > t) return k;
+  return C.nFires;
+}
+function chaseCone(p, k) { // そのグループを追いかける側の火炎の角度
+  const g = st.groups[p.group];
+  return g.center0 - 90 * st.d + k * C.rot * st.d;
+}
+function isMissileTime(p, t) {
+  const r = C.res[p.num - 1];
+  return t >= r - C.missileLead && t <= r + 0.4;
+}
+function ideal(p, t) {
+  const d = st.d;
+  if (t < C.firstTele) return toXY(6, st.groups[p.group].center0);
+  let k = Math.min(nextK(t), C.nFires - 1);
+  const c = chaseCone(p, k);
+  const sub = (k >= 1 && t >= fireTime(k - 1) + C.puddleOffset + 0.05) ? 28 : 0;
+  if (isMissileTime(p, t)) return toXY(12, c + (112 + sub) * d);
+  return toXY(8, c + (42 + sub) * d);
+}
+
+function fail(msg) {
+  st.fails.push({ t: st.t, msg });
+  addLog(msg, 'ng');
+  cv.classList.add('hit');
+  setTimeout(() => cv.classList.remove('hit'), 350);
+  if ($('stopOnFail').checked) finish();
+}
+function addLog(msg, cls) {
+  const div = document.createElement('div');
+  div.className = cls || '';
+  div.textContent = `${st.t.toFixed(1)}s　${msg}`;
+  $('log').prepend(div);
+}
+
+// ===== イベント =====
+function handle(ev) {
+  const me = st.me;
+  if (ev.type === 'fire') {
+    const a = st.a0 + ev.k * C.rot * st.d;
+    st.flashes.push({ type: 'cone', ang: a, until: st.t + 0.4 }, { type: 'cone', ang: a + 180, until: st.t + 0.4 });
+    if (inCone(me, a) || inCone(me, a + 180)) fail('火炎放射に当たった');
+  } else if (ev.type === 'mark') {
+    st.players.forEach(p => st.puddles.push({ x: p.x, y: p.y, at: st.t + C.puddleDelay, done: false }));
+  } else if (ev.type === 'res') {
+    let ok = true;
+    st.groups.forEach((g, gi) => {
+      const mem = st.players.filter(p => p.group === gi);
+      const m = mem.find(p => p.num === ev.n);
+      const stack = mem.filter(p => p !== m);
+      const cx = stack.reduce((s, p) => s + p.x, 0) / stack.length;
+      const cy = stack.reduce((s, p) => s + p.y, 0) / stack.length;
+      const bAng = angOf({ x: cx, y: cy });
+      st.flashes.push({ type: 'beam', ang: bAng, until: st.t + 0.5 });
+      st.flashes.push({ type: 'missile', x: m.x, y: m.y, until: st.t + 0.5 });
+
+      if (m.me) {
+        if (st.players.some(p => p !== m && dist(p, m) <= C.missileR)) { fail('ミサイルに他の人を巻き込んだ'); ok = false; }
+        if (inBeam(me, bAng)) { fail('ミサイル担当なのに波動砲に入った'); ok = false; }
+      } else {
+        if (me !== m && dist(me, m) <= C.missileR) { fail(`他の人（${m.role}）のミサイルに当たった`); ok = false; }
+        if (stack.includes(me) && !inBeam(me, bAng)) { fail('波動砲スタックに入れていない'); ok = false; }
+      }
+    });
+    if (ok) addLog(`${ev.n}番 処理OK`, 'ok');
+  } else if (ev.type === 'end') {
+    finish();
+  }
+}
+
+function finish() {
+  if (!st || !st.running) return;
+  st.running = false;
+  const clear = st.fails.length === 0;
+  const rec = {
+    session_id: st.session_id, app_id: APP_ID,
+    question_id: `n${st.me.num}-${st.me.group ? 'H2' : 'H1'}-a${norm(st.a0) % 180}-${st.d > 0 ? 'cw' : 'ccw'}`,
+    is_correct: clear, answered_at: new Date().toISOString(),
+    meta_json: JSON.stringify({ role: st.me.role, num: st.me.num, fails: st.fails.map(f => f.msg), speed: +$('speed').value })
+  };
+  const all = loadRecs(); all.push(rec); saveRecs(all);
+  renderStats();
+  showOverlay(clear
+    ? `<b style="color:var(--ok);font-size:18px">クリア！</b>`
+    : `<b style="color:var(--ng);font-size:18px">ミス ${st.fails.length}件</b><br><span class="sub">${st.fails.map(f => f.msg).join('<br>')}</span>`, 'もう一回');
+}
+
+// ===== 記録 =====
+function loadRecs(key) { try { return JSON.parse(localStorage.getItem(key || STORE) || '[]'); } catch (e) { return []; } }
+function saveRecs(r, key) { try { localStorage.setItem(key || STORE, JSON.stringify(r.slice(-500))); } catch (e) {} }
+function renderStats() {
+  const r = loadRecs(mode === 'pos' ? POS_STORE : STORE);
+  if (!r.length) { $('stats').textContent = '記録はまだありません。'; return; }
+  const ok = r.filter(x => x.is_correct).length;
+  const last10 = r.slice(-10), ok10 = last10.filter(x => x.is_correct).length;
+  let streak = 0; for (let i = r.length - 1; i >= 0 && r[i].is_correct; i--) streak++;
+  let avg = '';
+  if (mode === 'pos') {
+    const rts = r.filter(x => x.is_correct).map(x => { try { return JSON.parse(x.meta_json).rt; } catch (e) { return null; } }).filter(v => v != null);
+    if (rts.length) avg = `｜正解時の平均 ${(rts.reduce((a, b) => a + b, 0) / rts.length).toFixed(2)}秒`;
+  }
+  $('stats').textContent = `通算 ${ok}/${r.length}（${Math.round(ok / r.length * 100)}%）｜直近10回 ${ok10}/${last10.length}｜連続${mode === 'pos' ? '正解' : 'クリア'} ${streak}${avg}`;
+}
+
+// ===== 入力 =====
+const KEYMAP = { KeyW: 'u', ArrowUp: 'u', KeyS: 'd', ArrowDown: 'd', KeyA: 'l', ArrowLeft: 'l', KeyD: 'r', ArrowRight: 'r' };
+window.addEventListener('keydown', e => {
+  if (e.code === 'Enter' && (!st || !st.running)) { startFlow(); e.preventDefault(); return; }
+  const k = KEYMAP[e.code]; if (!k || !st) return;
+  st.keys[k] = true; st.target = null; e.preventDefault();
+});
+window.addEventListener('keyup', e => { const k = KEYMAP[e.code]; if (k && st) st.keys[k] = false; });
+let dragging = false;
+function setTarget(e) {
+  if (!st) return;
+  const r = cv.getBoundingClientRect();
+  const px = (e.clientX - r.left) / r.width * W - W / 2, py = (e.clientY - r.top) / r.height * W - W / 2;
+  st.target = { x: px / S, y: py / S };
+}
+function evPoint(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: ((e.clientX - r.left) / r.width * W - W / 2) / S, y: ((e.clientY - r.top) / r.height * W - W / 2) / S };
+}
+cv.addEventListener('pointerdown', e => {
+  if (mode === 'pos') { quizPick(evPoint(e)); return; }
+  dragging = true; setTarget(e); cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  if (mode === 'pos') {
+    hoverGi = -1;
+    if (q && q.phase === 'asking') { const p = evPoint(e); if (Math.hypot(p.x, p.y) >= 1.5) { const a = angOf(p); hoverGi = q.groups.findIndex(g => Math.abs(adiff(a, g.center0)) <= 60); } }
+    cv.style.cursor = hoverGi >= 0 ? 'pointer' : 'default';
+    return;
+  }
+  if (dragging) setTarget(e);
+});
+cv.addEventListener('pointerup', () => { dragging = false; });
+let cdTimer = 0, counting = false;
+function startFlow() {
+  if (counting || (st && st.running) || (q && q.phase === 'asking')) return;
+  clearTimeout(autoTimer);
+  counting = true;
+  $('overlay').style.display = 'flex';
+  $('overlayMsg').classList.add('hidden');
+  $('startBtnBig').classList.add('hidden');
+  const el = $('countdown'); el.classList.remove('hidden');
+  const tick = n => {
+    if (n === 0) { el.classList.add('hidden'); counting = false; mode === 'pos' ? newQuiz() : newRun(); return; }
+    el.textContent = n; cdTimer = setTimeout(() => tick(n - 1), 700);
+  };
+  tick(3);
+}
+function showOverlay(html, btnText) {
+  $('overlayMsg').innerHTML = html || '';
+  $('overlayMsg').classList.toggle('hidden', !html);
+  $('startBtnBig').textContent = btnText;
+  $('startBtnBig').classList.remove('hidden');
+  $('countdown').classList.add('hidden');
+  $('overlay').style.display = 'flex';
+}
+$('btnStart').onclick = startFlow;
+$('btnStartPos').onclick = startFlow;
+$('startBtnBig').onclick = startFlow;
+
+// ===== 位置確認 =====
+let mode = 'pos', q = null, autoTimer = 0;
+const POS_STORE = STORE + '_pos';
+try { const v = localStorage.getItem(POS_STORE + '_limit_v2'); if (v !== null) $('posLimit').value = v; } catch (e) {}
+$('posLimit').addEventListener('change', () => { try { localStorage.setItem(POS_STORE + '_limit_v2', $('posLimit').value); } catch (e) {} });
+
+function newQuiz() {
+  const s0 = makeSetup();
+  q = Object.assign(s0, {
+    phase: 'asking', t0: performance.now(), limit: +$('posLimit').value, chosen: null,
+    session_id: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  });
+  $('overlay').style.display = 'none';
+  $('posTask').textContent = `あなた（${q.me.role}・${q.me.num}番）の安置はどっち？`;
+  renderParty();
+}
+function answerQuiz(gi) {
+  if (!q || q.phase !== 'asking') return;
+  q.phase = 'answered';
+  q.chosen = gi;
+  q.rt = (performance.now() - q.t0) / 1000;
+  const correct = gi === q.me.group;
+  const partner = q.players.find(p => p !== q.me && p.num === q.me.num);
+  const g = q.groups[q.me.group];
+  const why = `${q.me.num}番の相方は${partner.role}。優先度が${q.me.group === 0 ? '高い' : '低い'}ので ${g.label}（${g.dir}）`;
+
+  const head = gi < 0 ? '<b style="color:var(--warn)">時間切れ</b>' : correct ? '<b style="color:var(--ok)">正解！</b>' : '<b style="color:var(--ng)">不正解</b>';
+  const div = document.createElement('div');
+  div.className = correct ? 'ok' : 'ng';
+  div.textContent = `${gi < 0 ? '時間切れ' : correct ? '○' : '×'} ${q.me.role}${q.me.num}番 → ${g.label}（${g.dir}）${gi >= 0 ? ' ' + q.rt.toFixed(2) + '秒' : ''}`;
+  $('posLog').prepend(div);
+  $('posTask').textContent = why;
+  const rec = {
+    session_id: q.session_id, app_id: APP_ID + '-pos',
+    question_id: `n${q.me.num}-${q.me.group ? 'H2' : 'H1'}-a${norm(q.a0) % 180}`,
+    is_correct: correct, answered_at: new Date().toISOString(),
+    meta_json: JSON.stringify({ role: q.me.role, num: q.me.num, partner: partner.role, chosen: gi < 0 ? 'timeout' : (gi ? 'H2' : 'H1'), rt: gi < 0 ? null : +q.rt.toFixed(3), limit: q.limit })
+  };
+  const all = loadRecs(POS_STORE); all.push(rec); saveRecs(all, POS_STORE);
+  renderStats(); renderParty();
+  showOverlay(`${head}<br><span class="sub">${why}</span>`, '次の問題');
+  if ($('posAuto').checked) autoTimer = setTimeout(() => { if (mode === 'pos' && q && q.phase === 'answered') startFlow(); }, 1500);
+}
+function updateQuizBar() {
+  const fill = $('qfill');
+  if (!q || !q.limit) { fill.style.transform = 'scaleX(1)'; fill.classList.remove('low'); return; }
+  if (q.phase !== 'asking') return;
+  const el = (performance.now() - q.t0) / 1000;
+  const r = Math.max(0, 1 - el / q.limit);
+  fill.style.transform = `scaleX(${r})`;
+  fill.classList.toggle('low', r < 0.34);
+  if (el >= q.limit) answerQuiz(-1);
+}
+function quizPick(pt) {
+  if (!q || q.phase !== 'asking') return;
+  if (Math.hypot(pt.x, pt.y) < 1.5) return;
+  const a = angOf(pt);
+  const gi = q.groups.findIndex(g => Math.abs(adiff(a, g.center0)) <= 60);
+  if (gi >= 0) answerQuiz(gi);
+}
+function drawQuiz() {
+  if (!q) return;
+  sector(q.a0, C.coneHalf, 'rgba(255,150,60,.38)');
+  sector(q.a0 + 180, C.coneHalf, 'rgba(255,150,60,.38)');
+  q.groups.forEach((g, gi) => {
+    let fill = 'rgba(124,196,255,.06)';
+    if (q.phase === 'answered') {
+      if (gi === q.me.group) fill = 'rgba(95,211,141,.32)';
+      else if (gi === q.chosen) fill = 'rgba(255,107,107,.32)';
+    } else if (hoverGi === gi) fill = 'rgba(124,196,255,.18)';
+    sector(g.center0, 60, fill);
+    if (q.phase === 'answered') {
+      const p = toXY(11, g.center0);
+      ctx.fillStyle = gi === 0 ? '#ffe0ea' : '#dcffe8';
+      ctx.font = `bold ${Math.round(S * 1.4)}px sans-serif`;
+      ctx.fillText(`${g.label}（${g.dir}）`, p.x * S, p.y * S);
+    }
+  });
+  circle(0, 0, 1.6, '#6b4fd6', '#b9a6ff', 2);
+  ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(S * 1.2)}px sans-serif`; ctx.fillText('Ω', 0, 1);
+}
+let hoverGi = -1;
+function setMode(m) {
+  if (m === mode) return;
+  clearTimeout(cdTimer); clearTimeout(autoTimer); counting = false;
+  if (st) { st.running = false; st = null; }
+  q = null; mode = m;
+  document.body.dataset.mode = m;
+  document.querySelectorAll('.tab').forEach(b => { const on = b.dataset.mode === m; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); });
+  $('subText').textContent = m === 'pos'
+    ? 'raidshelf ｜ パーティリストのデバフと優先度から、自分の組の安置を選ぶ'
+    : 'raidshelf ｜ 火炎放射の回転についていきながら、自分の番号でミサイル（前方）、それ以外は波動砲スタック（後方）';
+  showOverlay('', 'スタート');
+  renderParty(); renderStats();
+}
+document.querySelectorAll('.tab').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+// ===== 更新 =====
+function moveToward(p, tx, ty, sp, dt) {
+  const dx = tx - p.x, dy = ty - p.y, L = Math.hypot(dx, dy);
+  if (L < 0.05) return;
+  const s = Math.min(L, sp * dt);
+  p.x += dx / L * s; p.y += dy / L * s;
+}
+function clampArena(p) {
+  const r = Math.hypot(p.x, p.y);
+  if (r > C.arena) { p.x *= C.arena / r; p.y *= C.arena / r; }
+}
+function update(dt) {
+  const t = st.t;
+  // プレイヤー
+  const me = st.me, k = st.keys;
+  let vx = (k.r ? 1 : 0) - (k.l ? 1 : 0), vy = (k.d ? 1 : 0) - (k.u ? 1 : 0);
+  if (vx || vy) { const L = Math.hypot(vx, vy); me.x += vx / L * C.speed * dt; me.y += vy / L * C.speed * dt; }
+  else if (st.target) moveToward(me, st.target.x, st.target.y, C.speed, dt);
+  clampArena(me);
+  // ボット
+  st.players.forEach(p => { if (p.me) return; const g = ideal(p, t); moveToward(p, g.x + p.jx, g.y + p.jy, C.botSpeed, dt); clampArena(p); });
+  // イベント
+  while (st.running && st.events.length && st.events[0].t <= t) handle(st.events.shift());
+  // 足元AoE
+  st.puddles.forEach(pd => {
+    if (!pd.done && t >= pd.at) {
+      pd.done = true; pd.until = t + 0.3;
+      if (st.running && dist(me, pd) <= C.puddleR) fail('足元AoEを踏んだ');
+    }
+  });
+  st.puddles = st.puddles.filter(pd => !pd.done || t < pd.until);
+  st.flashes = st.flashes.filter(f => t < f.until);
+  updateHud(t);
+}
+function updateHud(t) {
+  updateParty(t);
+  const me = st.me, r = C.res[me.num - 1];
+  const left = r - t;
+  $('hTimer').textContent = left > 0 ? left.toFixed(1) + '秒' : '解決済み';
+  const task = $('task');
+  if (!st.running) return;
+  if (t < C.firstTele) { task.className = 'task'; task.textContent = showAnswers() ? `最初の火炎の向きを確認して、${st.groups[me.group].label}（${st.groups[me.group].dir}）の安置へ。` : '相方と優先度を見て自分の組を判断し、最初の火炎の向きから安置へ。'; }
+  else if (isMissileTime(me, t)) { task.className = 'task missile'; task.textContent = '自分の番！ 前方へ出てミサイルを受ける（誰も巻き込まない）'; }
+  else { task.className = 'task'; task.textContent = '後方でスタック（波動砲）。火炎に追われながら、足元AoEを前へずらす。'; }
+}
+
+// ===== 描画 =====
+function sector(ang, half, fill) {
+  const a1 = (ang - half - 90) * Math.PI / 180, a2 = (ang + half - 90) * Math.PI / 180;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, C.arena * S, a1, a2); ctx.closePath();
+  ctx.fillStyle = fill; ctx.fill();
+}
+function circle(x, y, r, fill, stroke, lw) {
+  ctx.beginPath(); ctx.arc(x * S, y * S, r * S, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1; ctx.stroke(); }
+}
+function draw() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, W, W);
+  ctx.translate(W / 2, W / 2);
+  // アリーナ
+  circle(0, 0, C.arena, '#171c34', '#3a4270', 2);
+  [7, 14].forEach(r => circle(0, 0, r, null, 'rgba(255,255,255,.06)', 1));
+  for (let a = 0; a < 360; a += 45) {
+    const p = toXY(C.arena, a), q = toXY(C.arena - 1.2, a);
+    ctx.beginPath(); ctx.moveTo(p.x * S, p.y * S); ctx.lineTo(q.x * S, q.y * S);
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2; ctx.stroke();
+  }
+  ctx.font = `bold ${Math.round(S * 1.3)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  [['A', 0, '#ff6b6b'], ['B', 90, '#ffd166'], ['C', 180, '#5aa9ff'], ['D', 270, '#c084fc']].forEach(([s, a, c]) => {
+    const p = toXY(C.arena - 2.6, a); ctx.fillStyle = c; ctx.fillText(s, p.x * S, p.y * S);
+  });
+
+  if (mode === 'pos') {
+    if (q) drawQuiz(); else circle(0, 0, 1.6, '#6b4fd6', '#b9a6ff', 2);
+  } else if (st) {
+    const t = st.t;
+    const k = nextK(t);
+    // ガイド：自グループの安置
+    if ($('guide').checked && st.running && t >= C.firstTele && k < C.nFires) {
+      const c = chaseCone(st.me, k);
+      sector(c + 90 * st.d, 60, 'rgba(124,196,255,.07)');
+    }
+    // 予兆
+    if (t >= C.firstTele && k < C.nFires) {
+      const a = st.a0 + k * C.rot * st.d;
+      sector(a, C.coneHalf, 'rgba(255,150,60,.28)');
+      sector(a + 180, C.coneHalf, 'rgba(255,150,60,.28)');
+    }
+    // エフェクト
+    st.flashes.forEach(f => {
+      if (f.type === 'cone') sector(f.ang, C.coneHalf, 'rgba(255,70,40,.6)');
+      else if (f.type === 'beam') {
+        ctx.save(); ctx.rotate(f.ang * Math.PI / 180);
+        ctx.fillStyle = 'rgba(170,120,255,.5)'; ctx.fillRect(-C.beamW / 2 * S, -C.beamLen * S, C.beamW * S, C.beamLen * S);
+        ctx.restore();
+      } else if (f.type === 'missile') circle(f.x, f.y, C.missileR, 'rgba(255,200,80,.35)', '#ffc850', 2);
+    });
+    // 足元AoE
+    st.puddles.forEach(pd => {
+      if (pd.done) circle(pd.x, pd.y, C.puddleR, 'rgba(255,90,60,.6)');
+      else {
+        const prog = 1 - (pd.at - t) / C.puddleDelay;
+        circle(pd.x, pd.y, C.puddleR, 'rgba(255,140,60,.18)', 'rgba(255,140,60,.8)', 1.5);
+        circle(pd.x, pd.y, C.puddleR * Math.max(0, Math.min(1, prog)), 'rgba(255,140,60,.25)');
+      }
+    });
+    // ガイド：理想位置
+    if ($('guide').checked && st.running) {
+      const g = ideal(st.me, t);
+      ctx.setLineDash([4, 4]); circle(g.x, g.y, 1.1, null, 'rgba(255,255,255,.7)', 1.5); ctx.setLineDash([]);
+    }
+    // Omega
+    circle(0, 0, 1.6, '#6b4fd6', '#b9a6ff', 2);
+    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(S * 1.2)}px sans-serif`; ctx.fillText('Ω', 0, 1);
+    // プレイヤー
+    st.players.forEach(p => {
+      const col = COLORS[roleType(p.role)];
+      const missile = st.running && isMissileTime(p, t);
+      if (missile) circle(p.x, p.y, C.missileR, null, 'rgba(255,200,80,.35)', 1);
+      circle(p.x, p.y, p.me ? 1.05 : 0.8, col, p.me ? '#fff' : 'rgba(0,0,0,.5)', p.me ? 3 : 1);
+      ctx.fillStyle = '#0c0f1d'; ctx.font = `bold ${Math.round(S * (p.me ? 1.1 : 0.9))}px sans-serif`;
+      ctx.fillText(p.num, p.x * S, p.y * S + 1);
+      if (p.me) { ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(S * 0.9)}px sans-serif`; ctx.fillText('YOU', p.x * S, (p.y - 2) * S); }
+    });
+    // 時間
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.font = `${Math.round(S * 0.9)}px sans-serif`; ctx.textAlign = 'left';
+    ctx.fillText(`${t.toFixed(1)}s`, -W / 2 + 10, -W / 2 + 16); ctx.textAlign = 'center';
+  } else {
+    circle(0, 0, 1.6, '#6b4fd6', '#b9a6ff', 2);
+  }
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000) * (+$('speed').value);
+  last = now;
+  if (mode === 'sim' && st && st.running) { st.t += dt; update(dt); }
+  if (mode === 'pos') updateQuizBar();
+  draw();
+  requestAnimationFrame(loop);
+}
+// ===== 方式・優先度 =====
+let pickedChip = null;
+const roleClass = r => (r === 'MT' || r === 'ST') ? 'tank' : r[0] === 'H' ? 'healer' : 'dps';
+function resetPlay() {
+  clearTimeout(cdTimer); clearTimeout(autoTimer); counting = false;
+  if (st) { st.running = false; st = null; }
+  q = null;
+  showOverlay('', 'スタート');
+  renderParty();
+}
+function renderPriorityUI() {
+  $('strategySelect').value = strategy;
+  $('customBox').classList.toggle('hidden', strategy !== 'custom');
+  $('prioText').textContent = prio().join(' ');
+  const box = $('prioChips');
+  box.innerHTML = customPriority.map((r, i) => `<button type="button" class="prioChip ${roleClass(r)}${pickedChip === i ? ' picked' : ''}" data-i="${i}">${r}</button>`).join('');
+  box.querySelectorAll('.prioChip').forEach(b => b.addEventListener('click', () => {
+    const i = +b.dataset.i;
+    if (pickedChip === null) pickedChip = i;
+    else if (pickedChip === i) pickedChip = null;
+    else {
+      [customPriority[pickedChip], customPriority[i]] = [customPriority[i], customPriority[pickedChip]];
+      pickedChip = null; saveCustom(); resetPlay();
+    }
+    renderPriorityUI();
+  }));
+  $('customHint').textContent = pickedChip === null ? '2つタップすると入れ替わります' : `${customPriority[pickedChip]} と入れ替える相手をタップ`;
+}
+function saveCustom() { try { localStorage.setItem('raidshelf.top-p1-pantokrator.customPriority', JSON.stringify(customPriority)); } catch (e) {} }
+$('prioReset').addEventListener('click', () => { customPriority = NUKEMARU_PRIORITY.slice(); pickedChip = null; saveCustom(); resetPlay(); renderPriorityUI(); });
+$('strategySelect').addEventListener('change', e => {
+  strategy = e.target.value; pickedChip = null;
+  try { localStorage.setItem('raidshelf.top-p1-pantokrator.strategy', strategy); } catch (e2) {}
+  resetPlay(); renderPriorityUI();
+});
+renderPriorityUI();
+
+$('hRole').textContent = myRole;
+$('showAnswers').addEventListener('change', () => { renderParty(); if (st) $('hGroup').textContent = showAnswers() ? `${st.groups[st.me.group].label}（${st.groups[st.me.group].dir}）` : '？'; });
+resize(); renderStats(); renderParty(); requestAnimationFrame(loop);
+})();
+</script>
+  <!-- Cloudflare Web Analytics --><script defer src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "69e65a6b5ec64e5bb4b6a6c1c07c4667"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
